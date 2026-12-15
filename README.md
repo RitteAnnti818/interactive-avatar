@@ -53,8 +53,18 @@ python -I tools/convert_flame.py <flame2023_Open.pkl 경로> assets/models/flame
 (numpy 필요. pkl은 numpy 배열/희소행렬 외의 클래스를 거부하는 안전 로더로 읽습니다.)
 
 ## 외부 자료
-| 자료 | 출처 | 라이선스 | 사용 범위 |
+| 자료 | 출처 | 라이선스 | 사용 |
 |---|---|---|---|
-| `assets/models/flame_head.json` | FLAME 2023 Open, Max Planck Institute for Intelligent Systems (https://flame.is.tue.mpg.de). T. Li, T. Bolkart, M. J. Black, H. Li, J. Romero, "Learning a model of facial shape and expression from 4D scans", ACM TOG (SIGGRAPH Asia) 2017 | CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/) | 머리 메시 1개 (외부 모델 1개). **변경 사항:** shape 계수(0번 -2, 1번 +2)와 expression 계수(300번 0.5)를 적용해 얼굴형·표정 조정, 눈알 정점 제거, 크기·원점 변환, 법선 재계산, 원통 투영 UV 생성, 스키닝 가중치를 3개 뼈로 정리, 머리카락/입술/눈썹 영역 마스크 추가, 두피를 법선 방향으로 부풀린 머리카락 볼륨 메시 생성, 표정 성분(300~399)을 최소제곱으로 조합한 표정 3종(미소/놀람/졸림)의 정점·법선 변화량 저장 |
-| `assets/textures/herringbone_parquet_diff_1k.jpg` | Poly Haven, "Herringbone Parquet" (https://polyhaven.com/a/herringbone_parquet) | CC0 | 바닥 diffuse 텍스처 (1K JPG, 원본 그대로 사용) |
-| `lib/gl-matrix-min.js` | 수업 제공 (HW1) | MIT | 행렬/벡터 연산 |
+| `assets/models/flame_head.json` | [FLAME 2023 Open](https://flame.is.tue.mpg.de), Max Planck Institute for Intelligent Systems | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | 머리 메시 (외부 모델 1개), 아래 변경 사항 참고 |
+| `assets/textures/herringbone_parquet_diff_1k.jpg` | [Poly Haven, "Herringbone Parquet"](https://polyhaven.com/a/herringbone_parquet) | CC0 | 바닥 텍스처, 원본 그대로 사용 |
+| `lib/gl-matrix-min.js` | 수업 제공 (HW1) | MIT | 행렬·벡터 연산 |
+
+FLAME 논문: T. Li, T. Bolkart, M. J. Black, H. Li, J. Romero, "Learning a model of facial shape and expression from 4D scans", ACM TOG (SIGGRAPH Asia), 2017
+
+FLAME 변경 사항 (`tools/convert_flame.py`):
+- shape 계수(0번 -2, 1번 +2)와 expression 계수(300번 0.5)를 적용해 얼굴형·표정 조정
+- 눈알 정점 제거, 크기·원점 변환, 법선 재계산, 원통 투영 UV 생성
+- 스키닝 가중치를 뼈 3개로 정리
+- 머리카락·입술·눈썹 영역 마스크 추가
+- 두피를 법선 방향으로 부풀린 머리카락 볼륨 메시 생성
+- 표정 성분(300~399)을 최소제곱으로 조합한 표정 3종(미소·놀람·졸림)의 정점·법선 변화량 저장
