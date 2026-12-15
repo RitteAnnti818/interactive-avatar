@@ -1,0 +1,19 @@
+# 보고서 작업 파일 (초안, 그림, AI 사용 기록)
+docs/
+
+# 제출용 파일
+*.zip
+*.pdf
+*.mp4
+
+# FLAME 원본 (용량 문제로 제외, README 참고)
+*.pkl
+
+# 자동 생성
+__pycache__/
+*.pyc
+
+# 에디터 설정
+.vscode/
+.DS_Store
+Thumbs.db

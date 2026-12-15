@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <title>Interactive Avatar</title>
+  <style>
+    :root {
+      --bg: #0f1116;
+      --card: rgba(28, 31, 40, 0.92);
+      --line: #2c3140;
+      --text: #e7e9ee;
+      --muted: #8d93a1;
+      --accent: #8fb4ff;
+      --key: #262a35;
+    }
+    html, body { height: 100%; }
+    body {
+      margin: 0;
+      padding: 16px;
+      box-sizing: border-box;
+      overflow: hidden;
+      display: flex;
+      gap: 16px;
+      color: var(--text);
+      font-family: 'Malgun Gothic', system-ui, sans-serif;
+      background: radial-gradient(circle at 20% 0%, #1d2330 0%, var(--bg) 60%);
+    }
+
+    /* 캔버스 영역: 남는 공간을 모두 사용 (실제 해상도는 main.js에서 맞춤) */
+    .viewport {
+      position: relative;
+      flex: 1;
+      min-width: 0;
+      border-radius: 14px;
+      overflow: hidden;
+      box-shadow: 0 10px 40px rgba(0, 0, 0, 0.45), 0 0 0 1px var(--line);
+    }
+    canvas { display: block; width: 100%; height: 100%; background: #000; cursor: grab; }
+    canvas:active { cursor: grabbing; }
+
+    .overlay {
+      position: absolute;
+      border-radius: 10px;
+      background: rgba(12, 14, 20, 0.62);
+      backdrop-filter: blur(6px);
+      pointer-events: none;
+    }
+
+    /* 처음 안내: 아무 조작이나 하면 사라짐 */
+    #hint {
+      top: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      padding: 10px 16px;
+      font-size: 13px;
+      line-height: 1.7;
+      text-align: center;
+      transition: opacity 0.6s;
+    }
+    #hint b { color: var(--accent); font-weight: normal; }
+    #hint.hide { opacity: 0; }
+
+    /* 로딩 표시 */
+    #loading {
+      top: 16px;
+      right: 16px;
+      padding: 6px 12px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    #loading.hide { display: none; }
+
+    /* 현재 상태 */
+    #status {
+      left: 14px;
+      bottom: 14px;
+      padding: 8px 12px;
+      font-size: 11.5px;
+      line-height: 1.55;
+      border-collapse: separate;
+    }
+    #status td { padding: 0; white-space: nowrap; }
+    #status td:first-child { color: var(--muted); padding-right: 14px; }
+
+    /* 오른쪽 조작 안내 */
+    .panel {
+      width: 316px;
+      flex-shrink: 0;
+      padding: 16px 18px 12px;
+      box-sizing: border-box;
+      border-radius: 14px;
+      background: var(--card);
+      box-shadow: 0 0 0 1px var(--line);
+      overflow-y: auto;
+      font-size: 13px;
+    }
+    .panel h1 { margin: 0 0 14px; font-size: 19px; }
+    .panel h1::after {
+      content: '';
+      display: block;
+      width: 36px;
+      height: 3px;
+      margin-top: 8px;
+      border-radius: 2px;
+      background: linear-gradient(90deg, var(--accent), #c9a8ff);
+    }
+    section { padding: 8px 0; border-top: 1px solid var(--line); }
+    section:first-of-type { border-top: none; padding-top: 0; }
+    h2 { margin: 0 0 6px; font-size: 12px; color: var(--accent); letter-spacing: 0.5px; }
+    .row {
+      display: grid;
+      grid-template-columns: 116px 1fr;
+      align-items: center;
+      gap: 8px;
+      padding: 1px 0;
+    }
+    .keys { display: flex; gap: 3px; white-space: nowrap; }
+    .desc { color: #cfd3dc; }
+    .mouse { font-size: 12px; color: var(--muted); }
+    kbd {
+      min-width: 14px;
+      padding: 1px 5px;
+      text-align: center;
+      border-radius: 5px;
+      background: var(--key);
+      border: 1px solid #3a3f4d;
+      border-bottom-width: 2px;
+      font-family: Consolas, monospace;
+      font-size: 12px;
+      color: var(--text);
+      transition: background 0.08s, transform 0.08s;
+    }
+    kbd.on { background: var(--accent); border-color: #c6d8ff; color: #10131a; transform: translateY(1px); }
+
+    #warning {
+      display: none;
+      margin-bottom: 12px;
+      padding: 8px 10px;
+      border-radius: 8px;
+      background: #3b2420;
+      border: 1px solid #7a4234;
+      font-size: 12px;
+      line-height: 1.5;
+    }
+  </style>
+</head>
+<body>
+  <div class="viewport">
+    <canvas id="glCanvas"></canvas>
+
+    <div id="hint" class="overlay">
+      <b>W A S D</b>로 걸어 보세요 · 바닥을 <b>클릭</b>하면 그곳으로 가요<br>
+      마우스를 움직이면 눈이 따라봐요 · <b>X</b>로 표정을 바꿔 보세요
+    </div>
+    <div id="loading" class="overlay">얼굴 모델 불러오는 중…</div>
+
+    <table id="status" class="overlay">
+      <tr><td>카메라</td><td id="st-camera"></td></tr>
+      <tr><td>시선</td><td id="st-gaze"></td></tr>
+      <tr><td>표정</td><td id="st-expression"></td></tr>
+      <tr><td>고개</td><td id="st-head"></td></tr>
+      <tr><td>조명</td><td id="st-light"></td></tr>
+      <tr><td>바닥</td><td id="st-floor"></td></tr>
+      <tr><td>머리 모델</td><td id="st-model"></td></tr>
+      <tr><td>FPS</td><td id="st-fps"></td></tr>
+    </table>
+  </div>
+
+  <aside class="panel">
+    <h1>Interactive Avatar</h1>
+    <div id="warning">
+      파일을 직접 열면(file://) 얼굴 모델과 바닥 이미지를 불러올 수 없어요.
+      VS Code의 Live Server 같은 로컬 서버로 열어 주세요.
+    </div>
+
+    <section>
+      <h2>움직이기</h2>
+      <div class="row"><span class="keys"><kbd data-key="w">W</kbd><kbd data-key="s">S</kbd></span><span class="desc">앞으로 / 뒤로 걷기</span></div>
+      <div class="row"><span class="keys"><kbd data-key="a">A</kbd><kbd data-key="d">D</kbd></span><span class="desc">왼쪽 / 오른쪽으로 돌기</span></div>
+      <div class="row"><span class="mouse">바닥 클릭</span><span class="desc">클릭한 곳으로 걸어가기</span></div>
+      <div class="row"><span class="keys"><kbd data-key="h">H</kbd></span><span class="desc">손 흔들기 (켜기/끄기)</span></div>
+    </section>
+
+    <section>
+      <h2>얼굴</h2>
+      <div class="row"><span class="keys"><kbd data-key="arrowleft">←</kbd><kbd data-key="arrowright">→</kbd></span><span class="desc">고개 돌리기</span></div>
+      <div class="row"><span class="keys"><kbd data-key="arrowup">↑</kbd><kbd data-key="arrowdown">↓</kbd></span><span class="desc">고개 끄덕이기</span></div>
+      <div class="row"><span class="keys"><kbd data-key="q">Q</kbd><kbd data-key="e">E</kbd></span><span class="desc">고개 갸웃하기</span></div>
+      <div class="row"><span class="keys"><kbd data-key="x">X</kbd></span><span class="desc">표정 바꾸기</span></div>
+      <div class="row"><span class="keys"><kbd data-key="m">M</kbd></span><span class="desc">누르고 있으면 입 벌리기</span></div>
+      <div class="row"><span class="keys"><kbd data-key="b">B</kbd></span><span class="desc">눈 깜빡이기</span></div>
+    </section>
+
+    <section>
+      <h2>시선</h2>
+      <div class="row"><span class="mouse">마우스 이동</span><span class="desc">눈이 커서를 따라봐요</span></div>
+      <div class="row"><span class="keys"><kbd data-key="t">T</kbd></span><span class="desc">마우스 / 화면 보기 / 정면</span></div>
+    </section>
+
+    <section>
+      <h2>카메라</h2>
+      <div class="row"><span class="keys"><kbd data-key="1">1</kbd><kbd data-key="2">2</kbd><kbd data-key="3">3</kbd><kbd data-key="4">4</kbd></span><span class="desc">전신 / 얼굴 / 옆 / 뒤</span></div>
+      <div class="row"><span class="mouse">드래그</span><span class="desc">카메라 돌리기</span></div>
+      <div class="row"><span class="mouse">휠</span><span class="desc">확대 / 축소</span></div>
+    </section>
+
+    <section>
+      <h2>조명 · 화면</h2>
+      <div class="row"><span class="keys"><kbd data-key="l">L</kbd></span><span class="desc">조명 돌리기 (켜기/끄기)</span></div>
+      <div class="row"><span class="keys"><kbd data-key="k">K</kbd></span><span class="desc">조명 색: 낮 / 노을 / 무대</span></div>
+      <div class="row"><span class="keys"><kbd data-key="f">F</kbd></span><span class="desc">바닥 텍스처 필터 바꾸기</span></div>
+      <div class="row"><span class="keys"><kbd data-key="g">G</kbd></span><span class="desc">안경 쓰기 / 벗기</span></div>
+      <div class="row"><span class="keys"><kbd data-key="r">R</kbd></span><span class="desc">처음 상태로</span></div>
+    </section>
+  </aside>
+
+  <script src="./lib/gl-matrix-min.js"></script>
+  <script src="./js/shapes.js"></script>
+  <script src="./js/shaders.js"></script>
+  <script src="./js/textures.js"></script>
+  <script src="./js/main.js"></script>
+</body>
+</html>
