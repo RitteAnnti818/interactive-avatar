@@ -2,6 +2,9 @@
 
 WebGL2로 구현한 인터랙티브 전신 아바타 (Computer Graphics 2026 Term Project)
 
+**[브라우저에서 바로 실행하기](https://ritteannti818.github.io/interactive-avatar/)**  
+WebGL2를 지원하는 PC 브라우저(Chrome, Edge 등)에서 키보드와 마우스로 조작합니다.
+
 ## 실행 방법
 모델(JSON)과 텍스처 이미지 로딩 때문에 로컬 서버에서 실행해야 합니다.
 - VS Code: `index.html` 우클릭 → **Open with Live Server**
